@@ -47,7 +47,10 @@ class Reporter:
         summary = os.environ.get(SUMMARY_ENV)
         if summary:
             self._write_summary(summary)
-        if os.environ.get(ACTIONS_ENV) == "true":
+        if os.environ.get(ACTIONS_ENV) == "true" and self.failures:
+            # pytest 的进度行（"F  [100%]"）不带换行，直接 print 注解会粘在它后面，
+            # 而 GitHub 只认「行首」的工作流命令 —— 所以先空一行把上一行断开
+            print()
             for _, file, line, message in self.failures:
                 print(f"::error file={file},line={line}::{message}")
 
