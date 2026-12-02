@@ -11,7 +11,8 @@ class TicketDetailPage:
     def __init__(self, page):
         self.page = page
         self.title = page.locator("h2").first
-        self.status_tag = page.locator(".el-tag").first
+        # 布局头部也有 el-tag（当前登录人的角色，「管理员」），必须收窄到标题右侧那组
+        self.status_tag = page.locator(".head .tags .el-tag").first
         self.actions = page.locator(".detail-actions button")
 
     def open(self, ticket_id: int | str):
@@ -27,7 +28,7 @@ class TicketDetailPage:
         """「受理」对管理员是「指派处理人」弹窗，选第一个处理人再确定。"""
         dialog = self.page.get_by_role("dialog")
         dialog.wait_for(state="visible")
-        dialog.get_by_placeholder("选择处理人").click()
+        dialog.locator(".el-select").first.click()   # placeholder 在 span 上，按 select 点更稳
         option = self.page.locator(".el-select-dropdown__item:visible").first
         option.wait_for(state="visible")
         option.click()

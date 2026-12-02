@@ -53,7 +53,7 @@ def login(page):
 @pytest.fixture
 def logged_in(page):
     """登录后的 page。绝大多数用例从这里开始，登录本身只在 test_login 里验。"""
-    LoginPage(page).open().login(*config.ADMIN)
+    LoginPage(page).open().login_ok(*config.ADMIN)
     expect(page).to_have_url(re.compile(r"/tickets"))
     return page
 

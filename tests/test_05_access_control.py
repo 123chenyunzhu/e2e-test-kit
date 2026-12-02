@@ -20,7 +20,7 @@ def test_anonymous_is_redirected_to_login(page):
 
 
 def test_employee_cannot_open_user_admin_page(page):
-    LoginPage(page).open().login(*config.EMPLOYEE)
+    LoginPage(page).open().login_ok(*config.EMPLOYEE)
     expect(page).to_have_url(re.compile(r"/tickets"))
 
     page.goto(f"{config.BASE_URL}/users")

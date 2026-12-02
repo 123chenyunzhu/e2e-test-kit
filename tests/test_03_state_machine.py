@@ -26,5 +26,5 @@ def test_ticket_walks_the_whole_state_machine(logged_in, unique):
     detail.action("验收通过").confirm_box()
     expect(detail.status_tag).to_have_text("已关闭")
 
-    # 关单之后不该再有可执行的动作
-    expect(page.get_by_text("当前状态没有可执行的动作")).to_be_visible()
+    # 已关闭是终态：管理员只剩「重开」一个口子，受理/提交结论都该消失
+    expect(detail.actions).to_have_text(["重开"])

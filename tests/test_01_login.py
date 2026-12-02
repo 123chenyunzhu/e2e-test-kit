@@ -1,13 +1,12 @@
 import re
 
-import pytest
 from playwright.sync_api import expect
 
 import config
 
 
 def test_login_lands_on_ticket_list(login, page):
-    login.open().login(*config.ADMIN)
+    login.open().login_ok(*config.ADMIN)
     expect(page).to_have_url(re.compile(r"/tickets"))
     expect(page.get_by_placeholder("标题 / 单号 / 描述")).to_be_visible()
 
