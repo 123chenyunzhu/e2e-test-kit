@@ -36,8 +36,9 @@ class TicketListPage:
         dialog.locator("input").first.fill(title)      # 标题（弹窗里第一个 input）
         dialog.locator("textarea").fill(description)   # 问题描述
 
-        # 客户是 filterable 下拉，选项 teleport 到 body，取第一个可见项
-        dialog.get_by_placeholder("选择客户").click()
+        # 客户是 filterable 下拉：Element Plus 把 placeholder 渲染成 span 而不是 input 的
+        # placeholder 属性，所以按 placeholder 找元素会扑空 —— 点第一个 .el-select 才稳
+        dialog.locator(".el-select").first.click()
         option = self.page.locator(".el-select-dropdown__item:visible").first
         option.wait_for(state="visible")
         option.click()
