@@ -13,8 +13,10 @@ from playwright.sync_api import expect, sync_playwright
 
 import config
 from pages.login_page import LoginPage
+from reporting import Reporter
 
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
+REPORTER = Reporter()
 
 
 @pytest.fixture(scope="session")
@@ -68,6 +70,7 @@ def unique():
 def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
+    REPORTER.record(report)
     if report.when != "call" or not report.failed:
         return
     page = item.funcargs.get("page") or item.funcargs.get("logged_in")
@@ -80,3 +83,8 @@ def pytest_runtest_makereport(item, call):
         report.sections.append(("截图", str(path)))
     except Exception:  # 页面已经崩了就别再盖掉原始错误
         pass
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """收尾时才写 summary / 注解：这时所有用例都已跑完，与 shell 的退出码无关。"""
+    REPORTER.finish()
