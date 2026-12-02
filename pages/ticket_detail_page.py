@@ -27,7 +27,7 @@ class TicketDetailPage:
         """「受理」对管理员是「指派处理人」弹窗，选第一个处理人再确定。"""
         dialog = self.page.get_by_role("dialog")
         dialog.wait_for(state="visible")
-        dialog.get_by_placeholder("选择处理人").click()
+        dialog.locator(".el-select").first.click()   # placeholder 在 span 上，按 select 点更稳
         option = self.page.locator(".el-select-dropdown__item:visible").first
         option.wait_for(state="visible")
         option.click()
