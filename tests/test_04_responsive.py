@@ -15,7 +15,7 @@ from pages.tickets_page import TicketListPage
 
 def test_narrow_viewport_renders_card_list(page):
     page.set_viewport_size({"width": 504, "height": 714})
-    LoginPage(page).open().login(*config.ADMIN)
+    LoginPage(page).open().login_ok(*config.ADMIN)
     expect(page).to_have_url(re.compile(r"/tickets"))
 
     lst = TicketListPage(page).open()
@@ -25,7 +25,7 @@ def test_narrow_viewport_renders_card_list(page):
 
 
 def test_wide_viewport_renders_table(page):
-    LoginPage(page).open().login(*config.ADMIN)
+    LoginPage(page).open().login_ok(*config.ADMIN)
     lst = TicketListPage(page).open()
     expect(page.locator(".el-table")).to_be_visible()
     expect(page.locator(".ticket-cards")).to_be_hidden()
