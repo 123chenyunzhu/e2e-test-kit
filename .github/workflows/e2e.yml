@@ -1,0 +1,120 @@
+name: e2e
+
+on:
+  push:
+    branches: [main, "ci/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: workorder
+          MYSQL_USER: kit
+          MYSQL_PASSWORD: kit1234
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ukit -pkit1234"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/workorder?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_NAME: workorder
+      DB_USERNAME: kit
+      DB_PASSWORD: kit1234
+      JWT_SECRET: ci-secret-change-me-please-0123456789abcd
+      DB_POOL_SIZE: "30"
+      BASE_URL: http://127.0.0.1:5173
+      PW_CHANNEL: ""
+      PW_HEADLESS: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取被测系统
+        run: git clone --depth 1 https://github.com/123chenyunzhu/workorder-platform.git ../app
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: 构建并起后端
+        working-directory: ../app/backend
+        run: |
+          built=0
+          for attempt in 1 2 3; do
+            echo "maven build attempt $attempt"
+            if mvn -B -q -DskipTests package; then built=1; break; fi
+            echo "attempt $attempt failed (Maven Central 429 is common), retrying in 20s"
+            sleep 20
+          done
+          if [ "$built" != "1" ]; then echo "maven failed 3 times"; exit 1; fi
+          nohup java -jar target/workorder-backend-1.0.0.jar > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8080/actuator/health | grep -q UP; then echo "backend is up"; exit 0; fi
+            sleep 2
+          done
+          tail -n 80 /tmp/backend.log
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 起前端（vite dev，代理 /api 到 8080）
+        working-directory: ../app/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:5173/login > /dev/null; then echo "frontend is up"; exit 0; fi
+            sleep 2
+          done
+          tail -n 60 /tmp/vite.log
+          exit 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 装依赖与浏览器
+        run: |
+          python -m pip install -q -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: 跑 UI 用例
+        run: |
+          set -o pipefail
+          python -m pytest -q 2>&1 | tee pytest.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "### pytest 输出"
+            echo '```'
+            tail -c 6000 pytest.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            tail -n 40 pytest.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit "$status"
+
+      - name: 上传失败截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: |
+            artifacts/
+            pytest.log
+          if-no-files-found: ignore
