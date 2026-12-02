@@ -11,7 +11,8 @@ class TicketDetailPage:
     def __init__(self, page):
         self.page = page
         self.title = page.locator("h2").first
-        self.status_tag = page.locator(".el-tag").first
+        # 布局头部也有 el-tag（当前登录人的角色，「管理员」），必须收窄到标题右侧那组
+        self.status_tag = page.locator(".head .tags .el-tag").first
         self.actions = page.locator(".detail-actions button")
 
     def open(self, ticket_id: int | str):
