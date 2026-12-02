@@ -1,5 +1,7 @@
 # e2e-test-kit
 
+![e2e](https://github.com/123chenyunzhu/e2e-test-kit/actions/workflows/e2e.yml/badge.svg)
+
 UI 自动化套件，被测对象是 [workorder-platform](https://github.com/123chenyunzhu/workorder-platform) 的 Vue 3 前端（工单与客户管理后台）。
 
 Playwright 驱动真实浏览器点页面，断言落在**用户能看见的东西**上：提交后跳没跳详情页、状态标签是不是变了、窄屏是不是换成了卡片流。
@@ -14,7 +16,7 @@ Playwright 驱动真实浏览器点页面，断言落在**用户能看见的东�
 |---|---|---|
 | `test_01_login.py` | 正确账号登录 / 密码错误 | 跳转 `/tickets`；错误时留在登录页且不落 token |
 | `test_02_create_and_search.py` | 建单 → 详情 → 按标题检索；搜不到时的空状态 | 提示里的单号格式、详情页标题、检索结果命中 |
-| `test_03_state_machine.py` | 待受理 → 处理中 → 待确认 → 已关闭 | 每一步的状态标签 + 关单后无可用动作 |
+| `test_03_state_machine.py` | 待受理 → 处理中 → 待确认 → 已关闭 | 每一步的状态标签；关单后管理员只剩「重开」一个动作 |
 | `test_04_responsive.py` | 1440 表格态 / 504 卡片态 | 两套布局各自的可见性 |
 | `test_05_access_control.py` | 未登录访问受保护页 / 报单人访问用户管理 | 重定向到 `/login` 并带上 `redirect`；非管理员被赶回列表 |
 
@@ -42,9 +44,11 @@ PW_CHANNEL= python -m pytest -q
 
 ## 3. CI
 
-`.github/workflows/e2e.yml`：起 MySQL 服务 → 克隆被测系统、Maven 打包起后端 → `npm ci` 起前端 → 装 Playwright chromium → 跑用例。
+`.github/workflows/e2e.yml`：起 MySQL 服务 → 克隆被测系统、Maven 打包起后端 → `npm ci` 起前端 → 装 Playwright chromium → 跑用例。push 到 `main` 或 `ci/**` 都会触发，同一分支的新推送会取消旧的一轮。
 
-失败时做三件事：截图落到 `artifacts/` 并随 artifact 上传、pytest 输出写进 job summary、最后 40 行打成 `::error::` 注解（这样在 run 页面顶部就能直接看到断言挂在哪一行）。
+实测（GitHub 托管 runner，ubuntu-latest）：**9 条用例 16 秒跑完，整轮 job 约 2 分钟**——大头是 Maven 打包和 `npm ci`，不是浏览器。
+
+失败时做两件事：失败用例的截图落到 `artifacts/`，连同 `pytest.log` 一起作为 artifact 上传——run 页面点开就能下载，不用重跑复现。
 
 ## 4. 几个刻意的取舍
 
