@@ -25,4 +25,6 @@ def test_create_ticket_then_find_it_by_search(logged_in, unique):
 def test_search_with_no_hit_shows_empty_state(logged_in, unique):
     page = logged_in
     lst = TicketListPage(page).open().search(f"不存在的关键字-{unique}")
-    expect(page.get_by_text("没有符合条件的工单")).to_be_visible()
+    # 宽屏的空状态是表格自己的「暂无数据」，翻页器会写「共 0 条」；卡片流那句文案只在窄屏
+    expect(page.locator(".el-table__row")).to_have_count(0)
+    expect(page.locator(".table-footer")).to_contain_text("共 0 条")
