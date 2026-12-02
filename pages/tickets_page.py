@@ -21,6 +21,17 @@ class TicketListPage:
         self.search_input.wait_for(state="visible")
         return self
 
+    @property
+    def visible_list(self):
+        """当前布局下真正在用的列表容器：宽屏是表格，窄屏是卡片流。
+
+        两套 DOM 同时存在、只靠 CSS 收起其中一个，所以取「可见的那个」，
+        否则断言会打到被藏起来的那份上，永远绿。
+        """
+        if self.page.locator(".ticket-cards").is_visible():
+            return self.page.locator(".ticket-cards")
+        return self.page.locator(".el-table")
+
     def search(self, keyword: str):
         with self.page.expect_response(_is_page_request):
             self.search_input.fill(keyword)
